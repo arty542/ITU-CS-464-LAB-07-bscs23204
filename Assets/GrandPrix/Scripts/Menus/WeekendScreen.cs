@@ -9,7 +9,7 @@ namespace GrandPrix
     /// </summary>
     public class WeekendScreen : GameScreen
     {
-        public ToyButton previous, next, garage, primary;
+        public ToyButton back, previous, next, garage, primary;
         public Text title, subtitle, roundText;
         public GameObject sprintBadge;
         public ToyIcon teamChip;
@@ -22,11 +22,12 @@ namespace GrandPrix
         public ToyButton[] tyres;
         public Text tyreText;
 
-        int round;
+        int round, seenRound = -1, seenProgress;
         TweenHandle slide;
 
         protected override void Setup()
         {
+            back.Clicked += Back;
             previous.Clicked += () => Step(-1);
             next.Clicked += () => Step(1);
             garage.Clicked += () => Manager.Go(Manager.garage, true);
@@ -42,12 +43,38 @@ namespace GrandPrix
         {
             round = GameState.Round;
             Stage.Attach(carView);
+            Stage.SetTyre(GameState.Tyre);
             Stage.SetTeam(SeasonData.Teams[Mathf.Max(0, GameState.Team)], false);
+            int progress = GameState.Progress(round);
+            bool moved = seenRound == round && seenProgress < progress && progress < SeasonData.Rounds[round].Sessions.Length;
             Refresh(false);
+            if (moved) CelebrateProgress(progress);
+            seenRound = round;
+            seenProgress = progress;
             RefreshTyres(false);
             // Sessions arrive top to bottom, in the order they happen.
             for (int i = 0; i < rows.Length; i++) SlideRow(i, -44, .1f + i * .05f);
         }
+
+        /// <summary>Back from a session: its tick pops in and the marker travels on to the next one.</summary>
+        void CelebrateProgress(int progress)
+        {
+            float to = highlight.anchoredPosition.y, from = rows[progress - 1].anchoredPosition.y + 4;
+            slide?.Kill();
+            // Text colours change hands halfway, when the marker is between the two rows.
+            Colour(progress - 1, true);
+            Colour(progress, false);
+            slide = Tween.Run(highlight, .45f, EaseType.InOutCubic, t =>
+            {
+                highlight.anchoredPosition = new Vector2(highlight.anchoredPosition.x, Mathf.Lerp(from, to, t));
+                Colour(progress - 1, t < .5f);
+                Colour(progress, t >= .5f);
+            }, null, .5f);
+            var check = checks[progress - 1].rectTransform;
+            Tween.Run(check, .35f, EaseType.OutBack, t => check.localScale = Vector3.one * Mathf.LerpUnclamped(0, 1, t), null, .45f);
+        }
+
+        void Colour(int row, bool marked) => sessionNames[row].color = sessionValues[row].color = marked ? Palette.White : Palette.Ink;
 
         void SlideRow(int i, float from, float delay)
         {
@@ -65,6 +92,7 @@ namespace GrandPrix
             int target = round + direction;
             if (target < 0 || target >= SeasonData.Rounds.Count) return;
             round = target;
+            seenRound = -1;
             GameState.Round = round;
             Refresh(false);
             // The list moves the way you are travelling through the season.
@@ -143,21 +171,17 @@ namespace GrandPrix
             int progress = GameState.Progress(round);
             if (progress >= data.Sessions.Length) { Step(1); return; }
 
-            // Placeholder until the driving, qualifying and pit stop screens are built: a simulated result.
-            int position = SimulatePosition();
-            GameState.FinishSession(round, position);
-            Refresh(true);
-            var check = checks[progress].rectTransform;
-            Tween.Run(check, .35f, EaseType.OutBack, t => check.localScale = Vector3.one * Mathf.LerpUnclamped(0, 1, t));
-            Manager.Toast(data.Sessions[progress].name + ": P" + position + " (simulated for now)");
+            var kind = data.Sessions[progress].kind;
+            if (kind == SessionKind.Qualifying || kind == SessionKind.SprintQualifying)
+            {
+                Manager.qualifying.Prepare(round, progress);
+                Manager.Go(Manager.qualifying, true);
+                return;
+            }
+            Manager.drive.Prepare(round, progress);
+            Manager.Go(Manager.drive, true);
         }
 
-        static int SimulatePosition()
-        {
-            int expected = SeasonData.Teams[Mathf.Max(0, GameState.Team)].finish2026 * 2 - 1;
-            return Mathf.Clamp(expected + Random.Range(-2, 4), 1, 22);
-        }
-
-        public override void Back() => Manager.Go(Manager.garage, false);
+        public override void Back() => Manager.Go(CameFrom == Manager.season ? (GameScreen)Manager.season : Manager.paddock, false);
     }
 }

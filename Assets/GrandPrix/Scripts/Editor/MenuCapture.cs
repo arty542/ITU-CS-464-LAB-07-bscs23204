@@ -30,20 +30,26 @@ namespace GrandPrix.EditorTools
         static IEnumerator Run(ScreenManager manager, string name, int width, int height)
         {
             var canvas = manager.GetComponentInParent<Canvas>().rootCanvas;
-            var go = new GameObject("Capture camera") { hideFlags = HideFlags.DontSave };
-            // Far from the car stage, so only the menu is in view.
-            go.transform.position = new Vector3(0, 500, 0);
-            var cam = go.AddComponent<Camera>();
-            cam.orthographic = true;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = Palette.Cream;
-            cam.allowHDR = false;
-            cam.farClipPlane = 50;
+            bool track = manager.Current && manager.Current.ShowsTrack;
+            GameObject go = null;
+            Camera cam = manager.world.view;
+            if (!track)
+            {
+                go = new GameObject("Capture camera") { hideFlags = HideFlags.DontSave };
+                // Far from the car stage, so only the menu is in view.
+                go.transform.position = new Vector3(0, 500, 0);
+                cam = go.AddComponent<Camera>();
+                cam.orthographic = true;
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = Palette.Cream;
+                cam.allowHDR = false;
+                cam.farClipPlane = 50;
+            }
             var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             cam.targetTexture = rt;
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = cam;
-            canvas.planeDistance = 10;
+            canvas.planeDistance = track ? .5f : 10;
             // Give the layout, the car camera and the text a few frames to settle at the new size.
             for (int i = 0; i < 6; i++) yield return null;
             Canvas.ForceUpdateCanvases();
@@ -71,7 +77,7 @@ namespace GrandPrix.EditorTools
             Object.Destroy(tex);
             rt.Release();
             Object.Destroy(rt);
-            Object.Destroy(go);
+            if (go) Object.Destroy(go);
             Debug.Log("Saved " + name + " to " + Folder);
         }
     }

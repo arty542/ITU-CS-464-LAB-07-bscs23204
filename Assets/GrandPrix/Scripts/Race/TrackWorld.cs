@@ -72,7 +72,10 @@ namespace GrandPrix
             player.localRotation = Quaternion.LookRotation(forward) * Quaternion.Euler(0, lean * 9, -lean * 2.5f);
 
             cameraSide = Mathf.Lerp(cameraSide, side * .72f, 1 - Mathf.Exp(-6 * dt));
-            Vector3 eye = Track.Position(distance - 9.5f, cameraSide) + Vector3.up * 5.4f, look = Track.Position(distance + 13, cameraSide * .8f) + Vector3.up * .4f;
+            // Halfway between following the road and following the car, so the car stays clear of the steering buttons in corners.
+            Vector3 centre = Track.Position(distance, cameraSide);
+            Vector3 eye = Vector3.Lerp(Track.Position(distance - 9.5f, cameraSide), centre - forward * 9.5f, .5f) + Vector3.up * 5.4f;
+            Vector3 look = Vector3.Lerp(Track.Position(distance + 13, cameraSide * .8f), centre + forward * 13, .5f) + Vector3.up * .4f;
             view.transform.position = transform.TransformPoint(eye);
             view.transform.rotation = Quaternion.LookRotation(transform.TransformDirection(look - eye));
         }

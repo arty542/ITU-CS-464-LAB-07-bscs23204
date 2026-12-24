@@ -36,12 +36,10 @@ namespace GrandPrix
         public override void Enter()
         {
             Stage.Attach(carView);
+            Stage.SetTyre(GameState.Tyre);
             bool signed = GameState.HasTeam;
             title.text = signed ? "Garage" : "Pick your team";
             subtitle.text = signed ? "Your driver keeps every point if you switch" : "Your contract for the " + SeasonData.Year + " season";
-            back.gameObject.SetActive(signed);
-            title.rectTransform.anchoredPosition = new Vector2(signed ? 188 : 56, title.rectTransform.anchoredPosition.y);
-            subtitle.rectTransform.anchoredPosition = new Vector2(signed ? 190 : 58, subtitle.rectTransform.anchoredPosition.y);
             for (int i = 0; i < 3; i++) shown[i] = 0;
             View(signed ? GameState.Team : 1, false);
 
@@ -100,7 +98,7 @@ namespace GrandPrix
             var team = SeasonData.Teams[viewed];
             int open = GameState.OpenWeekend();
             bool same = GameState.Team == viewed, locked = GameState.HasTeam && !same && open >= 0;
-            primary.SetText(!GameState.HasTeam ? "Sign for " + team.name : same ? "Go to race weekend" : locked ? "Locked" : "Switch to " + team.name);
+            primary.SetText(!GameState.HasTeam ? "Sign for " + team.name : same ? "Keep " + team.name : locked ? "Locked" : "Switch to " + team.name);
             primary.SetLook(locked ? ToyButton.Look.Disabled : ToyButton.Look.Primary);
             lockIcon.gameObject.SetActive(locked);
             note.text = locked ? "Finish the " + SeasonData.Rounds[open].name + " weekend before you switch team."
@@ -111,17 +109,19 @@ namespace GrandPrix
         void Primary()
         {
             if (Manager.Busy) return;
+            bool first = !GameState.HasTeam;
             if (GameState.Team != viewed)
             {
                 GameState.Team = viewed;
                 Manager.Toast("Signed for " + SeasonData.Teams[viewed].name);
             }
-            Manager.Go(Manager.weekend, true);
+            if (first) Manager.Go(Manager.paddock, true);
+            else Back();
         }
 
         public override void Back()
         {
-            if (GameState.HasTeam) Manager.Go(Manager.weekend, false);
+            Manager.Go(CameFrom ? CameFrom : Manager.title, false);
         }
     }
 }
