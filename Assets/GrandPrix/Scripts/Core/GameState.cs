@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace GrandPrix
 {
-    /// <summary>Saved progress. Uses its own "GP." keys, so the original APEX save is never touched.</summary>
+    /// <summary>Saved progress, kept in PlayerPrefs under "GP." keys.</summary>
     public static class GameState
     {
         const string K = "GP.";
@@ -34,11 +34,21 @@ namespace GrandPrix
 
         public static int Result(int round, int session) => PlayerPrefs.GetInt(K + "Result." + round + "." + session, 0);
 
+        // ---------- Settings ----------
+        public static float Music { get => PlayerPrefs.GetFloat(K + "Music", .4f); set { PlayerPrefs.SetFloat(K + "Music", value); PlayerPrefs.Save(); } }
+        public static float Sound { get => PlayerPrefs.GetFloat(K + "Sound", .7f); set { PlayerPrefs.SetFloat(K + "Sound", value); PlayerPrefs.Save(); } }
+        public static bool ReducedMotion { get => PlayerPrefs.GetInt(K + "ReducedMotion", 0) == 1; set => Save("ReducedMotion", value ? 1 : 0); }
+        public static bool Vibration { get => PlayerPrefs.GetInt(K + "Vibration", 1) == 1; set => Save("Vibration", value ? 1 : 0); }
+
+        /// <summary>The team you drove for in a round, so old points stay right after a team switch.</summary>
+        public static int TeamIn(int round) => PlayerPrefs.GetInt(K + "TeamIn." + round, Mathf.Max(0, Team));
+
         public static void FinishSession(int round, int position)
         {
             int session = Progress(round);
             if (session >= Sessions) return;
             PlayerPrefs.SetInt(K + "Result." + round + "." + session, position);
+            PlayerPrefs.SetInt(K + "TeamIn." + round, Mathf.Max(0, Team));
             Save("Progress." + round, session + 1);
         }
 
@@ -56,12 +66,14 @@ namespace GrandPrix
             return -1;
         }
 
+        /// <summary>Starts the season again. Audio and comfort settings are kept.</summary>
         public static void ResetAll()
         {
             foreach (var key in new[] { "Team", "Round", "Tyre" }) PlayerPrefs.DeleteKey(K + key);
             for (int r = 0; r < SeasonData.Rounds.Count; r++)
             {
                 PlayerPrefs.DeleteKey(K + "Progress." + r);
+                PlayerPrefs.DeleteKey(K + "TeamIn." + r);
                 for (int s = 0; s < Sessions; s++) PlayerPrefs.DeleteKey(K + "Result." + r + "." + s);
             }
             PlayerPrefs.Save();

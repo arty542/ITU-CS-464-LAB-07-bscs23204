@@ -7,7 +7,7 @@ namespace GrandPrix
     [RequireComponent(typeof(CanvasRenderer))]
     public class ToyIcon : MaskableGraphic
     {
-        public enum Shape { ArrowLeft, ArrowRight, Check, Lock, Tyre, Dot, TwoTone }
+        public enum Shape { ArrowLeft, ArrowRight, Check, Lock, Tyre, Dot, TwoTone, Calendar, Gear, Pause, Flag }
 
         [SerializeField] Shape shape;
         [SerializeField] float thickness = 10;
@@ -63,6 +63,39 @@ namespace GrandPrix
                     UIShapes.Disc(vh, r.center, size * .42f, second, f, 56);
                     UIShapes.Disc(vh, r.center, size * .31f, color, f, 56);
                     break;
+                case Shape.Calendar:
+                {
+                    var page = new Rect(r.center.x - size * .42f, r.center.y - size * .44f, size * .84f, size * .8f);
+                    UIShapes.RoundedRect(vh, page, size * .12f, color, f);
+                    UIShapes.RoundedRect(vh, new Rect(page.x + size * .08f, page.y + size * .08f, page.width - size * .16f, page.height * .62f), size * .05f, second, f);
+                    UIShapes.Line(vh, P(.3f, .8f), P(.3f, .94f), size * .09f, color, f);
+                    UIShapes.Line(vh, P(.7f, .8f), P(.7f, .94f), size * .09f, color, f);
+                    for (int i = 0; i < 6; i++) UIShapes.Disc(vh, new Vector2(page.x + page.width * (.27f + .23f * (i % 3)), page.y + page.height * (.26f + .26f * (i / 3))), size * .055f, color, f, 14);
+                    break;
+                }
+                case Shape.Gear:
+                    for (int i = 0; i < 8; i++)
+                    {
+                        float a = i * Mathf.PI / 4;
+                        var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                        UIShapes.Line(vh, r.center + dir * size * .3f, r.center + dir * size * .42f, size * .15f, color, f);
+                    }
+                    UIShapes.Disc(vh, r.center, size * .34f, color, f, 40);
+                    UIShapes.Disc(vh, r.center, size * .14f, second, f, 24);
+                    break;
+                case Shape.Pause:
+                    UIShapes.Line(vh, P(.34f, .22f), P(.34f, .78f), thickness, color, f);
+                    UIShapes.Line(vh, P(.66f, .22f), P(.66f, .78f), thickness, color, f);
+                    break;
+                case Shape.Flag:
+                {
+                    UIShapes.Line(vh, P(.2f, .06f), P(.2f, .94f), size * .08f, color, f);
+                    float cell = size * .17f;
+                    for (int x = 0; x < 4; x++)
+                        for (int y = 0; y < 3; y++)
+                            UIShapes.Quad(vh, new Rect(r.x + r.width * .24f + x * cell, r.y + r.height * .92f - (y + 1) * cell, cell, cell), (x + y) % 2 == 0 ? color : second);
+                    break;
+                }
                 case Shape.Dot:
                     UIShapes.Disc(vh, r.center, size * .5f, color, f, 40);
                     break;

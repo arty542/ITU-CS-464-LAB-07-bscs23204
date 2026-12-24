@@ -14,8 +14,11 @@ namespace GrandPrix
         public bool Underdog => finish2026 > 6;
     }
 
+    public enum SessionKind { Practice, SprintQualifying, Sprint, Qualifying, Race }
+
     public struct Session
     {
+        public SessionKind kind;
         public string name;       // row label
         public string action;     // main button label
         public int dayOffset;     // days after the weekend starts
@@ -70,17 +73,17 @@ namespace GrandPrix
 
         public static readonly Session[] StandardWeekend =
         {
-            S("Practice 1", "Go to practice 1", 0), S("Practice 2", "Go to practice 2", 0), S("Practice 3", "Go to practice 3", 1),
-            S("Qualifying", "Go to qualifying", 1), S("Grand Prix", "Start the race", 2),
+            S(SessionKind.Practice, "Practice 1", "Start practice 1", 0), S(SessionKind.Practice, "Practice 2", "Start practice 2", 0), S(SessionKind.Practice, "Practice 3", "Start practice 3", 1),
+            S(SessionKind.Qualifying, "Qualifying", "Go to qualifying", 1), S(SessionKind.Race, "Grand Prix", "Start the race", 2),
         };
 
         public static readonly Session[] SprintWeekend =
         {
-            S("Practice", "Go to practice", 0), S("Sprint qualifying", "Go to sprint quali", 0), S("Sprint race", "Start the sprint", 1),
-            S("Qualifying", "Go to qualifying", 1), S("Grand Prix", "Start the race", 2),
+            S(SessionKind.Practice, "Practice", "Start practice", 0), S(SessionKind.SprintQualifying, "Sprint qualifying", "Go to sprint quali", 0), S(SessionKind.Sprint, "Sprint race", "Start the sprint", 1),
+            S(SessionKind.Qualifying, "Qualifying", "Go to qualifying", 1), S(SessionKind.Race, "Grand Prix", "Start the race", 2),
         };
 
-        static Session S(string name, string action, int day) => new Session { name = name, action = action, dayOffset = day };
+        static Session S(SessionKind kind, string name, string action, int day) => new Session { kind = kind, name = name, action = action, dayOffset = day };
 
         public static readonly List<Round> Rounds = new List<Round>
         {

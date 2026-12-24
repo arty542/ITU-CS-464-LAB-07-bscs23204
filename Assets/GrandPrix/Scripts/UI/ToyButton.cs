@@ -74,7 +74,7 @@ namespace GrandPrix
         public void OnPointerDown(PointerEventData e) { if (Interactable) Animate(1, .07f, EaseType.OutQuad); }
         public void OnPointerUp(PointerEventData e) { if (Interactable) Animate(0, .22f, EaseType.OutBack); }
         public void OnPointerExit(PointerEventData e) { if (Interactable && panel.Press > 0) Animate(0, .22f, EaseType.OutBack); }
-        public void OnPointerClick(PointerEventData e) { if (Interactable) Clicked?.Invoke(); }
+        public void OnPointerClick(PointerEventData e) { if (Interactable) { GameAudio.Click(); Clicked?.Invoke(); } }
 
         /// <summary>Same as a tap. Used by the Android back button and by tests.</summary>
         public void Click() { if (Interactable && isActiveAndEnabled) Clicked?.Invoke(); }
